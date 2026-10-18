@@ -1,7 +1,20 @@
 <?php
 require_once __DIR__ . "/../../core/core.php";
+require_once __DIR__ . "/../../controllers/CartController.php";
 
 $base_url = "/~naima.maiyaki/ECommerce_Labs/shoppn";
+
+$ip = get_ip();
+$cartController = new CartController();
+
+// Identify the current customer, if logged in
+$customer_id = is_logged_in()
+    ? (int) $_SESSION['customer_id']
+    : null;
+
+// Get the correct cart for  customer
+$cartCount = $cartController->getCartCount($ip, $customer_id);
+$cartTotal = $cartController->getCartTotal($ip, $customer_id);
 ?>
 
 <style>
@@ -15,10 +28,10 @@ $base_url = "/~naima.maiyaki/ECommerce_Labs/shoppn";
         max-width: 1200px;
         margin: 0 auto;
         padding: 16px 25px;
-
         display: flex;
         align-items: center;
         gap: 25px;
+        flex-wrap: wrap;
     }
 
     .nav-logo {
@@ -30,7 +43,7 @@ $base_url = "/~naima.maiyaki/ECommerce_Labs/shoppn";
     }
 
     .nav-logo span {
-        color: #25d1eb;
+        color: #b17224;
     }
 
     .main-nav a {
@@ -42,7 +55,7 @@ $base_url = "/~naima.maiyaki/ECommerce_Labs/shoppn";
     }
 
     .main-nav a:hover {
-        color: #25cdeb;
+        color: #b96e22;
     }
 
     .welcome-user {
@@ -59,13 +72,49 @@ $base_url = "/~naima.maiyaki/ECommerce_Labs/shoppn";
     }
 
     .admin-link {
-        color: #25dbeb !important;
+        color: #cb8125 !important;
+    }
+
+    .cart-summary {
+        width: 100%;
+        padding: 12px 25px;
+        background: #f8f5f0;
+        border-top: 1px solid #eee5da;
+        text-align: center;
+        color: #241b16;
+        font-size: 14px;
+    }
+
+    .cart-summary a {
+        color: #96754d;
+        font-weight: 700;
+        text-decoration: none;
+        margin-left: 8px;
+    }
+
+    .cart-summary a:hover {
+        text-decoration: underline;
+    }
+
+    .cart-message {
+        max-width: 1200px;
+        margin: 15px auto;
+        padding: 12px 18px;
+        border-radius: 5px;
+    }
+
+    .cart-success {
+        background: #d4edda;
+        color: #155724;
+    }
+
+    .cart-error {
+        background: #f8d7da;
+        color: #721c24;
     }
 
     @media (max-width: 700px) {
-
         .main-nav {
-            flex-wrap: wrap;
             gap: 15px;
         }
 
@@ -74,73 +123,70 @@ $base_url = "/~naima.maiyaki/ECommerce_Labs/shoppn";
             margin-right: 0;
         }
     }
-</style>
 
+
+</style>
 
 <header class="main-header">
 
     <nav class="main-nav">
 
-        <a href="<?php echo $base_url; ?>/index.php"
+        <a href="<?= htmlspecialchars($base_url) ?>/index.php"
            class="nav-logo">
             Ecom <span>LAB</span>
         </a>
 
-        <a href="<?php echo $base_url; ?>/index.php">
+        <a href="<?= htmlspecialchars($base_url) ?>/index.php">
             Home
         </a>
 
-
         <?php if (!is_logged_in()): ?>
 
-            <a href="<?php echo $base_url; ?>/views/register.php">
+            <a href="<?= htmlspecialchars($base_url) ?>/views/register.php">
                 Register
             </a>
 
-            <a href="<?php echo $base_url; ?>/views/login.php">
+            <a href="<?= htmlspecialchars($base_url) ?>/views/login.php">
                 Login
             </a>
-
 
         <?php else: ?>
 
             <span class="welcome-user">
-                Ninja,
-                <?php echo htmlspecialchars($_SESSION['customer_name']); ?>
+                Hi,
+                <?= htmlspecialchars($_SESSION['customer_name'] ?? 'Customer') ?>
             </span>
 
-            <a href="<?php echo $base_url; ?>/views/account/my_account.php">
+            <a href="<?= htmlspecialchars($base_url) ?>/views/account/my_account.php">
                 My Account
             </a>
-
 
             <?php if (is_admin()): ?>
 
                 <a class="admin-link"
-                   href="<?php echo $base_url; ?>/views/admin/brand.php">
+                   href="<?= htmlspecialchars($base_url) ?>/views/admin/brand.php">
                     Add Brand
                 </a>
 
                 <a class="admin-link"
-                   href="<?php echo $base_url; ?>/views/admin/category.php">
+                   href="<?= htmlspecialchars($base_url) ?>/views/admin/category.php">
                     Add Category
                 </a>
 
                 <a class="admin-link"
-                    href="<?php echo $base_url; ?>/views/admin/product.php">
-                        Add Product
+                   href="<?= htmlspecialchars($base_url) ?>/views/admin/product.php">
+                    Add Product
                 </a>
 
                 <a class="admin-link"
-                    href="<?php echo $base_url; ?>/views/admin/product_list.php">
-                        Product List
+                   href="<?= htmlspecialchars($base_url) ?>/views/admin/product_list.php">
+                    Product List
                 </a>
 
             <?php endif; ?>
 
-
             <a class="logout-link"
-               href="<?php echo $base_url; ?>/logout.php">
+               href="<?= htmlspecialchars($base_url) ?>/logout.php">
                 Logout
             </a>
 
@@ -148,4 +194,42 @@ $base_url = "/~naima.maiyaki/ECommerce_Labs/shoppn";
 
     </nav>
 
+
+    <div class="cart-summary">
+        Shopping Cart —
+        Total Items: <?= (int) $cartCount ?>
+        |
+        Total Price: GHS <?= number_format((float) $cartTotal, 2) ?>
+        <?php
+        $current_page = basename($_SERVER['SCRIPT_NAME']);
+        ?>
+
+        <?php if ($current_page !== 'cart.php'): ?>
+            <a href="<?= htmlspecialchars($base_url) ?>/views/cart.php">
+                Go to Cart
+            </a>
+        <?php endif; ?>
+    </div>
+
+
 </header>
+
+<?php if (isset($_SESSION['success'])): ?>
+
+    <div class="cart-message cart-success">
+        <?= htmlspecialchars($_SESSION['success']) ?>
+    </div>
+
+    <?php unset($_SESSION['success']); ?>
+
+<?php endif; ?>
+
+<?php if (isset($_SESSION['error'])): ?>
+
+    <div class="cart-message cart-error">
+        <?= htmlspecialchars($_SESSION['error']) ?>
+    </div>
+
+    <?php unset($_SESSION['error']); ?>
+
+<?php endif; ?>

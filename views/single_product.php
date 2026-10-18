@@ -2,7 +2,11 @@
 require_once __DIR__ . '/../core/core.php';
 require_once __DIR__ . '/../controllers/ProductController.php';
 
+
+
+
 $base_url = '/~naima.maiyaki/ECommerce_Labs/shoppn';
+
 
 if (!isset($_GET['pro_id']) || !is_numeric($_GET['pro_id'])) {
     header("Location: " . $base_url . "/index.php");
@@ -39,7 +43,7 @@ include __DIR__ . '/layout/header.php';
 }
 
 .product-image {
-    background: #f7f3ee;
+    background: #eae0d4;
     border-radius: 12px;
     padding: 30px;
     text-align: center;
@@ -87,7 +91,7 @@ include __DIR__ . '/layout/header.php';
     width: 75px;
     padding: 12px;
     margin: 15px 10px 20px 0;
-    border: 1px solid #ddd;
+    border: 1px solid #f2e2ce;
     border-radius: 4px;
 }
 
